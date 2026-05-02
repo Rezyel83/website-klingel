@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Klingel</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #1a0a2e;
+      font-family: 'Georgia', serif;
+      overflow: hidden;
+    }
+
+    /* Sterne im Hintergrund */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(1px 1px at 10% 20%, #fff 0%, transparent 100%),
+        radial-gradient(1px 1px at 30% 60%, #fff 0%, transparent 100%),
+        radial-gradient(1px 1px at 50% 10%, #fff 0%, transparent 100%),
+        radial-gradient(1px 1px at 70% 80%, #fff 0%, transparent 100%),
+        radial-gradient(1px 1px at 90% 40%, #fff 0%, transparent 100%),
+        radial-gradient(1px 1px at 20% 90%, #fff 0%, transparent 100%),
+        radial-gradient(1px 1px at 80% 15%, #fff 0%, transparent 100%),
+        radial-gradient(1px 1px at 40% 45%, #fff 0%, transparent 100%),
+        radial-gradient(1px 1px at 60% 70%, #fff 0%, transparent 100%),
+        radial-gradient(2px 2px at 15% 50%, rgba(255,220,100,0.8) 0%, transparent 100%),
+        radial-gradient(2px 2px at 85% 60%, rgba(255,220,100,0.8) 0%, transparent 100%);
+      pointer-events: none;
+    }
+
+    h1 {
+      color: #f5d76e;
+      font-size: 2rem;
+      margin-bottom: 10px;
+      text-shadow: 0 0 20px rgba(245,215,110,0.6);
+      letter-spacing: 2px;
+    }
+
+    .subtitle {
+      color: #a07850;
+      font-size: 0.95rem;
+      margin-bottom: 60px;
+      letter-spacing: 1px;
+    }
+
+    /* Die Klingel */
+    .bell-container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .bell {
+      font-size: 8rem;
+      transition: transform 0.1s;
+      filter: drop-shadow(0 0 20px rgba(245,215,110,0.4));
+      animation: gentle-sway 3s ease-in-out infinite;
+    }
+
+    @keyframes gentle-sway {
+      0%, 100% { transform: rotate(-3deg); }
+      50%       { transform: rotate(3deg); }
+    }
+
+    @keyframes ring {
+      0%   { transform: rotate(0deg); }
+      10%  { transform: rotate(-25deg); }
+      20%  { transform: rotate(25deg); }
+      30%  { transform: rotate(-20deg); }
+      40%  { transform: rotate(20deg); }
+      50%  { transform: rotate(-15deg); }
+      60%  { transform: rotate(15deg); }
+      70%  { transform: rotate(-10deg); }
+      80%  { transform: rotate(10deg); }
+      90%  { transform: rotate(-5deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    .bell.ringing {
+      animation: ring 0.6s ease-in-out;
+      filter: drop-shadow(0 0 40px rgba(245,215,110,0.9));
+    }
+
+    .button-label {
+      margin-top: 20px;
+      color: #f5d76e;
+      font-size: 1rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      opacity: 0.8;
+      transition: opacity 0.2s;
+    }
+
+    .bell-container:hover .button-label { opacity: 1; }
+    .bell-container:hover .bell {
+      filter: drop-shadow(0 0 35px rgba(245,215,110,0.8));
+    }
+
+    /* Partikel-Effekte */
+    .sparkle {
+      position: absolute;
+      pointer-events: none;
+      font-size: 1.5rem;
+      animation: fly-up 1.2s ease-out forwards;
+    }
+
+    @keyframes fly-up {
+      0%   { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-120px) scale(0.3); }
+    }
+
+    /* Songtext-Anzeige */
+    .lyrics-box {
+      margin-top: 50px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(245,215,110,0.3);
+      border-radius: 12px;
+      padding: 20px 30px;
+      color: #f5d76e;
+      font-size: 1.1rem;
+      text-align: center;
+      min-width: 300px;
+      min-height: 60px;
+      letter-spacing: 1px;
+      opacity: 0;
+      transition: opacity 0.4s;
+      line-height: 1.8;
+    }
+
+    .lyrics-box.visible { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <h1>🏰 Das Schloss</h1>
+  <p class="subtitle">Es liegt ein Besucher vor der Tür...</p>
+
+  <div class="bell-container" id="bellBtn">
+    <div class="bell" id="bell">🔔</div>
+    <div class="button-label">Drücken zum Klingeln</div>
+  </div>
+
+  <div class="lyrics-box" id="lyricsBox"></div>
+
+  <script>
+  // Echtes Audio vom Free-CDN
+    const audio = new Audio('lied.mp3');
+  let isPlaying = false;
+  const bellEl   = document.getElementById('bell');
+  const bellBtn  = document.getElementById('bellBtn');
+  const lyricsEl = document.getElementById('lyricsBox');
+
+  bellBtn.addEventListener('click', () => {
+    if (isPlaying) return;
+    isPlaying = true;
+
+    // Audio von vorne starten
+    audio.currentTime = 0;
+    audio.play().catch(() => {
+      alert('Audio konnte nicht geladen werden – prüf deine Internetverbindung!');
+    });
+
+    // Glocke animieren
+    bellEl.classList.remove('ringing');
+    void bellEl.offsetWidth;
+    bellEl.classList.add('ringing');
+    bellEl.addEventListener('animationend', () => {
+      bellEl.classList.remove('ringing');
+    }, { once: true });
+
+    spawnSparkles();
+    
+
+    audio.onended = () => { isPlaying = false; };
+  });
+
+ 
+
+  function spawnSparkles() {
+    const emojis = ['✨', '⭐', '💫', '🌟', '✦'];
+    for (let i = 0; i < 6; i++) {
+      const s = document.createElement('span');
+      s.className = 'sparkle';
+      s.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      s.style.left = (30 + Math.random() * 40) + '%';
+      s.style.top  = '30%';
+      s.style.animationDelay = (Math.random() * 0.3) + 's';
+      document.body.appendChild(s);
+      s.addEventListener('animationend', () => s.remove());
+    }
+  }
+</script>
+</body>
+</html>
